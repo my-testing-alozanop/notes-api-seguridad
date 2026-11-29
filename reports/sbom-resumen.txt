@@ -1,0 +1,37 @@
+﻿Formato: CycloneDX 1.6
+Serial:  urn:uuid:c94f6f3a-9661-4685-b4f1-7b443c98a265
+Total de componentes: 16
+
+Componente                 Version      Tipo         purl
+------------------------------------------------------------------------------------------
+annotated-doc              0.0.7        transitiva   pkg:pypi/annotated-doc@0.0.7
+annotated-types            0.8.0        transitiva   pkg:pypi/annotated-types@0.8.0
+anyio                      4.16.0       transitiva   pkg:pypi/anyio@4.16.0
+click                      8.5.1        transitiva   pkg:pypi/click@8.5.1
+fastapi                    0.165.0      DIRECTA      pkg:pypi/fastapi@0.165.0
+h11                        0.16.0       transitiva   pkg:pypi/h11@0.16.0
+idna                       3.20         transitiva   pkg:pypi/idna@3.20
+opentelemetry-api          1.45.2       transitiva   pkg:pypi/opentelemetry-api@1.45.2
+pip                        25.0.1       herramienta  pkg:pypi/pip@25.0.1
+pydantic                   2.14.4       transitiva   pkg:pypi/pydantic@2.14.4
+pydantic_core              2.50.5       transitiva   pkg:pypi/pydantic-core@2.50.5
+PyJWT                      2.15.1       DIRECTA      pkg:pypi/pyjwt@2.15.1
+starlette                  1.10.0       transitiva   pkg:pypi/starlette@1.10.0
+typing_extensions          4.16.0       transitiva   pkg:pypi/typing-extensions@4.16.0
+typing-inspection          0.4.5        transitiva   pkg:pypi/typing-inspection@0.4.5
+uvicorn                    0.54.0       DIRECTA      pkg:pypi/uvicorn@0.54.0
+
+Grafo de dependencias (componente -> depende de):
+  PyJWT -> typing_extensions
+  anyio -> idna, typing_extensions
+  fastapi -> annotated-doc, anyio, opentelemetry-api, pydantic, starlette, typing-inspection, typing_extensions, uvicorn
+  opentelemetry-api -> typing_extensions
+  pydantic -> annotated-types, pydantic_core, typing-inspection, typing_extensions
+  pydantic_core -> typing_extensions
+  starlette -> anyio, opentelemetry-api, typing_extensions
+  typing-inspection -> typing_extensions
+  uvicorn -> click, h11, typing_extensions
+
+=== Busqueda de 'starlette' (simulacion de alerta posterior) ===
+Encontrado: starlette 1.10.0  purl=pkg:pypi/starlette@1.10.0
+Lo requieren: fastapi

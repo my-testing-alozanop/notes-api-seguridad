@@ -1,0 +1,22 @@
+﻿Ejecucion: 2026-11-29 17:08:01   Commit: d08f4c5
+
+Id   Control                                Tipo        ExitCode Esperado Coincide
+--   -------                                ----        -------- -------- --------
+B1   pytest version corregida               BLOQUEO            0 pasa     SI      
+EV-1 pytest variante vulnerable             EVIDENCIA          1 falla    SI      
+B2a  semgrep --test reglas propias          BLOQUEO            0 pasa     SI      
+B2   Semgrep ERROR en app/                  BLOQUEO            0 pasa     SI      
+EV-2 Semgrep sobre variante vulnerable      EVIDENCIA          1 falla    SI      
+B3   pip-audit dependencias                 BLOQUEO            0 pasa     SI      
+EV-3 SBOM generado y validado               EVIDENCIA          0 pasa     SI      
+B4a  conftest verify (tests Rego)           BLOQUEO            0 pasa     SI      
+B4b  conftest Dockerfile real               BLOQUEO            0 pasa     SI      
+EV-4 conftest Dockerfile inseguro           EVIDENCIA          1 falla    SI      
+EV-5 Checkov infra/lab-inseguro             EVIDENCIA          1 falla    SI      
+B4c  Checkov infra/corregido                BLOQUEO            0 pasa     SI      
+B5   Trivy CRITICAL/HIGH corregibles        BLOQUEO            0 pasa     SI      
+DAST ZAP baseline raiz (solo advertencias)  ADVERTENCIA        0 pasa     SI      
+DAST ZAP baseline /docs (solo advertencias) ADVERTENCIA        0 pasa     SI      
+
+
+

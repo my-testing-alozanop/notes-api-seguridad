@@ -1,0 +1,49 @@
+﻿INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-11-29 23:05:52,090 TRACE [cc6f44b5] HTTP_IN method=GET path=/health
+2026-11-29 23:05:52,111 TRACE [cc6f44b5] HTTP_OUT status=200 ms=21.1
+INFO:     127.0.0.1:33842 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39460 - "GET /health HTTP/1.1" 200 OK
+INFO:     172.18.0.3:52810 - "GET / HTTP/1.1" 200 OK
+INFO:     172.18.0.3:52826 - "GET /robots.txt HTTP/1.1" 404 Not Found
+2026-11-29 23:06:22,622 TRACE [e4183a09] HTTP_IN method=GET path=/health
+2026-11-29 23:06:22,624 TRACE [e4183a09] HTTP_OUT status=200 ms=1.4
+2026-11-29 23:06:34,826 TRACE [d8219269] HTTP_IN method=GET path=/
+2026-11-29 23:06:34,828 TRACE [d8219269] HTTP_OUT status=200 ms=1.9
+2026-11-29 23:06:34,898 TRACE [1b7ca15c] HTTP_IN method=GET path=/
+2026-11-29 23:06:34,899 TRACE [d09c10dc] HTTP_IN method=GET path=/robots.txt
+2026-11-29 23:06:34,901 TRACE [ac2b7d10] HTTP_IN method=GET path=/sitemap.xml
+2026-11-29 23:06:34,902 TRACE [d09c10dc] HTTP_OUT status=404 ms=2.9
+2026-11-29 23:06:34,904 TRACE [ac2b7d10] HTTP_OUT status=404 ms=2.8
+2026-11-29 23:06:34,905 TRACE [1b7ca15c] HTTP_OUT status=200 ms=7.1
+2026-11-29 23:06:53,277 TRACE [6c9538cd] HTTP_IN method=GET path=/health
+2026-11-29 23:06:53,279 TRACE [6c9538cd] HTTP_OUT status=200 ms=2.1
+2026-11-29 23:07:23,961 TRACE [9dcba1ef] HTTP_IN method=GET path=/health
+2026-11-29 23:07:23,963 TRACE [9dcba1ef] HTTP_OUT status=200 ms=2.3
+2026-11-29 23:07:50,577 TRACE [3075a81a] HTTP_IN method=GET path=/docs
+2026-11-29 23:07:50,578 TRACE [3075a81a] HTTP_OUT status=200 ms=1.2
+2026-11-29 23:07:50,608 TRACE [d1a62442] HTTP_IN method=GET path=/
+2026-11-29 23:07:50,609 TRACE [d1a62442] HTTP_OUT status=200 ms=1.4
+2026-11-29 23:07:50,657 TRACE [f033dfe4] HTTP_IN method=GET path=/
+2026-11-29 23:07:50,658 TRACE [b1be5870] HTTP_IN method=GET path=/robots.txt
+2026-11-29 23:07:50,660 TRACE [b1be5870] HTTP_OUT status=404 ms=2.0
+2026-11-29 23:07:50,662 TRACE [65d277c1] HTTP_IN method=GET path=/sitemap.xml
+2026-11-29 23:07:50,662 TRACE [922654bc] HTTP_IN method=GET path=/docs
+2026-11-29 23:07:50,664 TRACE [f033dfe4] HTTP_OUT status=200 ms=6.5
+2026-11-29 23:07:50,665 TRACE [65d277c1] HTTP_OUT status=404 ms=2.9
+2026-11-29 23:07:50,666 TRACE [922654bc] HTTP_OUT status=200 ms=3.6
+2026-11-29 23:07:54,435 TRACE [16250ef2] HTTP_IN method=GET path=/health
+2026-11-29 23:07:54,436 TRACE [16250ef2] HTTP_OUT status=200 ms=1.2
+INFO:     172.18.0.3:52836 - "GET /sitemap.xml HTTP/1.1" 404 Not Found
+INFO:     172.18.0.3:52810 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52218 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57294 - "GET /health HTTP/1.1" 200 OK
+INFO:     172.18.0.3:55884 - "GET /docs HTTP/1.1" 200 OK
+INFO:     172.18.0.3:55884 - "GET / HTTP/1.1" 200 OK
+INFO:     172.18.0.3:55900 - "GET /robots.txt HTTP/1.1" 404 Not Found
+INFO:     172.18.0.3:55884 - "GET / HTTP/1.1" 200 OK
+INFO:     172.18.0.3:55908 - "GET /sitemap.xml HTTP/1.1" 404 Not Found
+INFO:     172.18.0.3:55924 - "GET /docs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46576 - "GET /health HTTP/1.1" 200 OK

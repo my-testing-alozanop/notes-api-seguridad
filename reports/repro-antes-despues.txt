@@ -1,0 +1,12 @@
+﻿==================== ANTES  (variante vulnerable) - http://127.0.0.1:8001
+DEF-01 BOLA: alice -> GET /notes/3 (nota de bob)
+  HTTP 200  {"id":3,"owner_id":2,"title":"Notas privadas de Bob","content":"dato-confidencial-bob"}
+DEF-02 SQLi: alice -> GET /notes/search?q=x' OR 1=1 --
+  HTTP 200  [{"id":1,"owner_id":1,"title":"Lista de compras","content":"leche, pan, cafe"},{"id":2,"owner_id":1,"title":"Ideas de proyecto","content":"API de notas segura"},{"id":3,"owner_id":2,"title":"Notas privadas de Bob","content":"dato-confidencial-bob"}]
+
+==================== DESPUES (version corregida) - http://127.0.0.1:8000
+DEF-01 BOLA: alice -> GET /notes/3 (nota de bob)
+  HTTP 404  
+DEF-02 SQLi: alice -> GET /notes/search?q=x' OR 1=1 --
+  HTTP 200  []
+

@@ -1,0 +1,290 @@
+﻿============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python3.12
+rootdir: /src
+configfile: pytest.ini
+testpaths: tests
+plugins: platformdirs-4.14.8, anyio-4.16.0
+collecting ... collected 20 items
+
+tests/test_security.py::test_t1_owner_can_read_own_note PASSED           [  5%]
+tests/test_security.py::test_t2_user_cannot_read_foreign_note FAILED     [ 10%]
+tests/test_security.py::test_t2b_user_cannot_delete_foreign_note FAILED  [ 15%]
+tests/test_security.py::test_t3_request_without_token_is_rejected PASSED [ 20%]
+tests/test_security.py::test_t3b_invalid_tokens_are_rejected[basura] PASSED [ 25%]
+tests/test_security.py::test_t3b_invalid_tokens_are_rejected[firma_con_otra_clave] PASSED [ 30%]
+tests/test_security.py::test_t3b_invalid_tokens_are_rejected[expirado] PASSED [ 35%]
+tests/test_security.py::test_t3b_invalid_tokens_are_rejected[alg_none] PASSED [ 40%]
+tests/test_security.py::test_t4_sql_injection_in_search_does_not_leak_data FAILED [ 45%]
+tests/test_security.py::test_t4b_legitimate_search_still_works PASSED    [ 50%]
+tests/test_security.py::test_t4c_like_wildcards_are_treated_as_text FAILED [ 55%]
+tests/test_security.py::test_t4d_unexpected_input_is_rejected[POST-/notes-body0] PASSED [ 60%]
+tests/test_security.py::test_t4d_unexpected_input_is_rejected[POST-/notes-body1] PASSED [ 65%]
+tests/test_security.py::test_t4d_unexpected_input_is_rejected[POST-/notes-body2] PASSED [ 70%]
+tests/test_security.py::test_t4d_unexpected_input_is_rejected[GET-url3-None] PASSED [ 75%]
+tests/test_security.py::test_t4d_unexpected_input_is_rejected[GET-/notes/abc-None] PASSED [ 80%]
+tests/test_security.py::test_t4d_unexpected_input_is_rejected[GET-/notes/0-None] PASSED [ 85%]
+tests/test_security.py::test_t5_regular_user_cannot_delete_users PASSED  [ 90%]
+tests/test_security.py::test_t5b_admin_can_delete_user_but_not_himself PASSED [ 95%]
+tests/test_trace.py::test_trace_shows_authn_and_authz_for_foreign_note FAILED [100%]
+
+=================================== FAILURES ===================================
+____________________ test_t2_user_cannot_read_foreign_note _____________________
+
+client = <starlette.testclient.TestClient object at 0x7f3a2a30e000>
+login = <function login.<locals>._login at 0x7f3a2a2f28e0>
+first_note_id = <function first_note_id.<locals>._first at 0x7f3a2a2f1da0>
+
+    def test_t2_user_cannot_read_foreign_note(client, login, first_note_id):
+        """T2 - Denegacion de acceso a recurso ajeno (REQ-02, prueba NEGATIVA de DEF-01).
+        Entrada: alice autenticada -> GET /notes/{id} de una nota de bob.
+        Esperado: 404 y el contenido de bob NO aparece en la respuesta.
+        """
+        alice, bob = login("alice"), login("bob")
+        bob_note = first_note_id(bob)
+    
+        r = client.get(f"/notes/{bob_note}", headers=alice)
+    
+>       assert r.status_code == 404
+E       assert 200 == 404
+E        +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_security.py:53: AssertionError
+----------------------------- Captured stderr call -----------------------------
+2026-11-29 23:03:16,907 TRACE [453b89b4] HTTP_IN method=POST path=/auth/login
+2026-11-29 23:03:16,912 TRACE [453b89b4] LOGIN_OK user=alice
+2026-11-29 23:03:16,913 TRACE [453b89b4] HTTP_OUT status=200 ms=6.9
+2026-11-29 23:03:16,919 TRACE [724aeb2e] HTTP_IN method=POST path=/auth/login
+2026-11-29 23:03:16,922 TRACE [724aeb2e] LOGIN_OK user=bob
+2026-11-29 23:03:16,923 TRACE [724aeb2e] HTTP_OUT status=200 ms=3.6
+2026-11-29 23:03:16,929 TRACE [18e63374] HTTP_IN method=GET path=/notes
+2026-11-29 23:03:16,932 TRACE [18e63374] AUTHN_OK user=bob id=2 role=user
+2026-11-29 23:03:16,933 TRACE [18e63374] HTTP_OUT status=200 ms=4.0
+2026-11-29 23:03:16,939 TRACE [4f146425] HTTP_IN method=GET path=/notes/3
+2026-11-29 23:03:16,941 TRACE [4f146425] AUTHN_OK user=alice id=1 role=user
+2026-11-29 23:03:16,942 TRACE [4f146425] HTTP_OUT status=200 ms=3.3
+------------------------------ Captured log call -------------------------------
+INFO     app.trace:tracing.py:44 HTTP_IN method=POST path=/auth/login
+INFO     app.trace:auth.py:42 LOGIN_OK user=alice
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=6.9
+INFO     app.trace:tracing.py:44 HTTP_IN method=POST path=/auth/login
+INFO     app.trace:auth.py:42 LOGIN_OK user=bob
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=3.6
+INFO     app.trace:tracing.py:44 HTTP_IN method=GET path=/notes
+INFO     app.trace:security.py:62 AUTHN_OK user=bob id=2 role=user
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=4.0
+INFO     app.trace:tracing.py:44 HTTP_IN method=GET path=/notes/3
+INFO     app.trace:security.py:62 AUTHN_OK user=alice id=1 role=user
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=3.3
+___________________ test_t2b_user_cannot_delete_foreign_note ___________________
+
+client = <starlette.testclient.TestClient object at 0x7f3a2a2eba10>
+login = <function login.<locals>._login at 0x7f3a2a2f2fc0>
+first_note_id = <function first_note_id.<locals>._first at 0x7f3a2a2f2b60>
+
+    def test_t2b_user_cannot_delete_foreign_note(client, login, first_note_id):
+        """T2b - Un usuario no puede borrar notas ajenas (DEF-01, variante DELETE).
+        Entrada: alice -> DELETE /notes/{id de bob}.
+        Esperado: 404 y la nota de bob sigue existiendo para bob (200).
+        """
+        alice, bob = login("alice"), login("bob")
+        bob_note = first_note_id(bob)
+    
+        r = client.delete(f"/notes/{bob_note}", headers=alice)
+    
+>       assert r.status_code == 404
+E       assert 204 == 404
+E        +  where 204 = <Response [204 No Content]>.status_code
+
+tests/test_security.py:67: AssertionError
+----------------------------- Captured stderr call -----------------------------
+2026-11-29 23:03:17,275 TRACE [e0ef6be9] HTTP_IN method=POST path=/auth/login
+2026-11-29 23:03:17,278 TRACE [e0ef6be9] LOGIN_OK user=alice
+2026-11-29 23:03:17,279 TRACE [e0ef6be9] HTTP_OUT status=200 ms=4.9
+2026-11-29 23:03:17,285 TRACE [cf5c5f0b] HTTP_IN method=POST path=/auth/login
+2026-11-29 23:03:17,288 TRACE [cf5c5f0b] LOGIN_OK user=bob
+2026-11-29 23:03:17,289 TRACE [cf5c5f0b] HTTP_OUT status=200 ms=3.9
+2026-11-29 23:03:17,294 TRACE [3b45bc49] HTTP_IN method=GET path=/notes
+2026-11-29 23:03:17,297 TRACE [3b45bc49] AUTHN_OK user=bob id=2 role=user
+2026-11-29 23:03:17,298 TRACE [3b45bc49] HTTP_OUT status=200 ms=3.8
+2026-11-29 23:03:17,304 TRACE [1ace711d] HTTP_IN method=DELETE path=/notes/3
+2026-11-29 23:03:17,309 TRACE [1ace711d] AUTHN_OK user=alice id=1 role=user
+2026-11-29 23:03:17,321 TRACE [1ace711d] HTTP_OUT status=204 ms=17.4
+------------------------------ Captured log call -------------------------------
+INFO     app.trace:tracing.py:44 HTTP_IN method=POST path=/auth/login
+INFO     app.trace:auth.py:42 LOGIN_OK user=alice
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=4.9
+INFO     app.trace:tracing.py:44 HTTP_IN method=POST path=/auth/login
+INFO     app.trace:auth.py:42 LOGIN_OK user=bob
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=3.9
+INFO     app.trace:tracing.py:44 HTTP_IN method=GET path=/notes
+INFO     app.trace:security.py:62 AUTHN_OK user=bob id=2 role=user
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=3.8
+INFO     app.trace:tracing.py:44 HTTP_IN method=DELETE path=/notes/3
+INFO     app.trace:security.py:62 AUTHN_OK user=alice id=1 role=user
+INFO     app.trace:tracing.py:48 HTTP_OUT status=204 ms=17.4
+______________ test_t4_sql_injection_in_search_does_not_leak_data ______________
+
+client = <starlette.testclient.TestClient object at 0x7f3a2a32f5c0>
+login = <function login.<locals>._login at 0x7f3a2a3209a0>
+
+    def test_t4_sql_injection_in_search_does_not_leak_data(client, login):
+        """T4 - Validacion de entrada inesperada (REQ-03, prueba NEGATIVA de DEF-02).
+        Entrada: alice -> GET /notes/search?q=x' OR 1=1 --
+        Esperado: 200, lista vacia (ningun titulo contiene ese texto) y nunca notas de otro usuario.
+        """
+        alice = login("alice")
+        alice_id = client.get("/auth/me", headers=alice).json()["id"]
+    
+        r = client.get("/notes/search", params={"q": "x' OR 1=1 --"}, headers=alice)
+    
+        assert r.status_code == 200
+>       assert r.json() == []
+E       AssertionError: assert [{'id': 1, 'o...dencial-bob'}] == []
+E         
+E         Left contains 3 more items, first extra item: {'id': 1, 'owner_id': 1, 'title': 'Lista de compras', 'content': 'leche, pan, cafe'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     {...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_security.py:119: AssertionError
+----------------------------- Captured stderr call -----------------------------
+2026-11-29 23:03:17,759 TRACE [58dce391] HTTP_IN method=POST path=/auth/login
+2026-11-29 23:03:17,763 TRACE [58dce391] LOGIN_OK user=alice
+2026-11-29 23:03:17,764 TRACE [58dce391] HTTP_OUT status=200 ms=5.3
+2026-11-29 23:03:17,770 TRACE [93e016c5] HTTP_IN method=GET path=/auth/me
+2026-11-29 23:03:17,772 TRACE [93e016c5] AUTHN_OK user=alice id=1 role=user
+2026-11-29 23:03:17,773 TRACE [93e016c5] HTTP_OUT status=200 ms=3.0
+2026-11-29 23:03:17,778 TRACE [64b3b0b9] HTTP_IN method=GET path=/notes/search
+2026-11-29 23:03:17,784 TRACE [64b3b0b9] AUTHN_OK user=alice id=1 role=user
+2026-11-29 23:03:17,785 TRACE [64b3b0b9] HTTP_OUT status=200 ms=6.8
+------------------------------ Captured log call -------------------------------
+INFO     app.trace:tracing.py:44 HTTP_IN method=POST path=/auth/login
+INFO     app.trace:auth.py:42 LOGIN_OK user=alice
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=5.3
+INFO     app.trace:tracing.py:44 HTTP_IN method=GET path=/auth/me
+INFO     app.trace:security.py:62 AUTHN_OK user=alice id=1 role=user
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=3.0
+INFO     app.trace:tracing.py:44 HTTP_IN method=GET path=/notes/search
+INFO     app.trace:security.py:62 AUTHN_OK user=alice id=1 role=user
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=6.8
+_________________ test_t4c_like_wildcards_are_treated_as_text __________________
+
+client = <starlette.testclient.TestClient object at 0x7f3a2a34a930>
+login = <function login.<locals>._login at 0x7f3a2a323e20>
+
+    def test_t4c_like_wildcards_are_treated_as_text(client, login):
+        """T4c - Los comodines % y _ se tratan como texto literal (REQ-03).
+        Entrada: alice -> GET /notes/search?q=%
+        Esperado: 200 y lista vacia (ningun titulo contiene '%').
+        """
+        alice = login("alice")
+    
+        r = client.get("/notes/search", params={"q": "%"}, headers=alice)
+    
+        assert r.status_code == 200
+>       assert r.json() == []
+E       AssertionError: assert [{'id': 1, 'o...otas segura'}] == []
+E         
+E         Left contains 2 more items, first extra item: {'id': 1, 'owner_id': 1, 'title': 'Lista de compras', 'content': 'leche, pan, cafe'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     {...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_security.py:147: AssertionError
+----------------------------- Captured stderr call -----------------------------
+2026-11-29 23:03:17,950 TRACE [1df5d1ae] HTTP_IN method=POST path=/auth/login
+2026-11-29 23:03:17,955 TRACE [1df5d1ae] LOGIN_OK user=alice
+2026-11-29 23:03:17,956 TRACE [1df5d1ae] HTTP_OUT status=200 ms=6.4
+2026-11-29 23:03:17,962 TRACE [5ebe048a] HTTP_IN method=GET path=/notes/search
+2026-11-29 23:03:17,964 TRACE [5ebe048a] AUTHN_OK user=alice id=1 role=user
+2026-11-29 23:03:17,965 TRACE [5ebe048a] HTTP_OUT status=200 ms=3.1
+------------------------------ Captured log call -------------------------------
+INFO     app.trace:tracing.py:44 HTTP_IN method=POST path=/auth/login
+INFO     app.trace:auth.py:42 LOGIN_OK user=alice
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=6.4
+INFO     app.trace:tracing.py:44 HTTP_IN method=GET path=/notes/search
+INFO     app.trace:security.py:62 AUTHN_OK user=alice id=1 role=user
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=3.1
+______________ test_trace_shows_authn_and_authz_for_foreign_note _______________
+
+client = <starlette.testclient.TestClient object at 0x7f3a2a348ef0>
+login = <function login.<locals>._login at 0x7f3a2a321ee0>
+first_note_id = <function first_note_id.<locals>._first at 0x7f3a2a3214e0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7f3a2919ce30>
+
+    def test_trace_shows_authn_and_authz_for_foreign_note(client, login, first_note_id, caplog):
+        """Entrada: alice -> GET /notes/{id de bob} con X-Request-ID=trace-demo-1.
+        Esperado: el log muestra en orden HTTP_IN -> AUTHN_OK -> AUTHZ_DENY -> HTTP_OUT status=404,
+        todas las lineas con el mismo request_id.
+        """
+        alice, bob = login("alice"), login("bob")
+        bob_note = first_note_id(bob)
+        caplog.set_level(logging.INFO, logger="app.trace")
+        caplog.clear()
+    
+        r = client.get(f"/notes/{bob_note}", headers={**alice, "X-Request-ID": "trace-demo-1"})
+    
+        steps = [rec.getMessage().split()[0] for rec in caplog.records
+                 if getattr(rec, "request_id", None) == "trace-demo-1"]
+        assert r.headers["X-Request-ID"] == "trace-demo-1"
+>       assert steps == ["HTTP_IN", "AUTHN_OK", "AUTHZ_DENY", "HTTP_OUT"]
+E       AssertionError: assert ['HTTP_IN', '...', 'HTTP_OUT'] == ['HTTP_IN', '...', 'HTTP_OUT']
+E         
+E         At index 2 diff: 'HTTP_OUT' != 'AUTHZ_DENY'
+E         Right contains one more item: 'HTTP_OUT'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               'HTTP_IN',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_trace.py:23: AssertionError
+----------------------------- Captured stderr call -----------------------------
+2026-11-29 23:03:19,011 TRACE [84554128] HTTP_IN method=POST path=/auth/login
+2026-11-29 23:03:19,016 TRACE [84554128] LOGIN_OK user=alice
+2026-11-29 23:03:19,017 TRACE [84554128] HTTP_OUT status=200 ms=6.6
+2026-11-29 23:03:19,023 TRACE [94722b9e] HTTP_IN method=POST path=/auth/login
+2026-11-29 23:03:19,026 TRACE [94722b9e] LOGIN_OK user=bob
+2026-11-29 23:03:19,027 TRACE [94722b9e] HTTP_OUT status=200 ms=3.7
+2026-11-29 23:03:19,033 TRACE [3aee4218] HTTP_IN method=GET path=/notes
+2026-11-29 23:03:19,034 TRACE [3aee4218] AUTHN_OK user=bob id=2 role=user
+2026-11-29 23:03:19,036 TRACE [3aee4218] HTTP_OUT status=200 ms=3.1
+2026-11-29 23:03:19,041 TRACE [trace-demo-1] HTTP_IN method=GET path=/notes/3
+2026-11-29 23:03:19,043 TRACE [trace-demo-1] AUTHN_OK user=alice id=1 role=user
+2026-11-29 23:03:19,044 TRACE [trace-demo-1] HTTP_OUT status=200 ms=2.9
+------------------------------ Captured log call -------------------------------
+INFO     app.trace:tracing.py:44 HTTP_IN method=POST path=/auth/login
+INFO     app.trace:auth.py:42 LOGIN_OK user=alice
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=6.6
+INFO     app.trace:tracing.py:44 HTTP_IN method=POST path=/auth/login
+INFO     app.trace:auth.py:42 LOGIN_OK user=bob
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=3.7
+INFO     app.trace:tracing.py:44 HTTP_IN method=GET path=/notes
+INFO     app.trace:security.py:62 AUTHN_OK user=bob id=2 role=user
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=3.1
+INFO     app.trace:tracing.py:44 HTTP_IN method=GET path=/notes/3
+INFO     app.trace:security.py:62 AUTHN_OK user=alice id=1 role=user
+INFO     app.trace:tracing.py:48 HTTP_OUT status=200 ms=2.9
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+------------ generated xml file: /src/reports/junit-vulnerable.xml -------------
+=========================== short test summary info ============================
+FAILED tests/test_security.py::test_t2_user_cannot_read_foreign_note - assert...
+FAILED tests/test_security.py::test_t2b_user_cannot_delete_foreign_note - ass...
+FAILED tests/test_security.py::test_t4_sql_injection_in_search_does_not_leak_data
+FAILED tests/test_security.py::test_t4c_like_wildcards_are_treated_as_text - ...
+FAILED tests/test_trace.py::test_trace_shows_authn_and_authz_for_foreign_note
+=================== 5 failed, 15 passed, 1 warning in 2.95s ====================

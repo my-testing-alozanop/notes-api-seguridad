@@ -1,0 +1,10 @@
+﻿commit d08f4c58c7956f3719fcab9608407d22d970983f
+Author: my-testing-alozanop <abdiellozano11@gmail.com>
+Date:   Sun Nov 29 16:43:57 2026 -0600
+
+    fix(DEF-01,DEF-02): verificar dueno en /notes/{id} y parametrizar /notes/search
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ app/routers/notes.py | 50 ++++++++++++++++++++++++++++++--------------------
+ 1 file changed, 30 insertions(+), 20 deletions(-)

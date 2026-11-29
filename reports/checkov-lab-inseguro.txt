@@ -1,0 +1,17 @@
+﻿terraform scan results:
+
+Passed checks: 4, Failed checks: 4, Skipped checks: 0
+
+Check: CKV_AWS_24: "Ensure no security groups allow ingress from 0.0.0.0:0 to port 22"
+	FAILED for resource: aws_security_group.notes_api
+	File: /main.tf:25-52
+Check: CKV_AWS_382: "Ensure no security groups allow egress from 0.0.0.0:0 to port -1"
+	FAILED for resource: aws_security_group.notes_api
+	File: /main.tf:25-52
+Check: CKV_AWS_23: "Ensure every security group and rule has a description"
+	FAILED for resource: aws_security_group.notes_api
+	File: /main.tf:25-52
+Check: CKV2_AWS_5: "Ensure that Security Groups are attached to another resource"
+	FAILED for resource: aws_security_group.notes_api
+	File: /main.tf:25-52
+

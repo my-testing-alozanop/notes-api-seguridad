@@ -1,0 +1,7 @@
+﻿WARN - policy/examples/Dockerfile.inseguro - main - WARN W1: el Dockerfile no define HEALTHCHECK
+WARN - policy/examples/Dockerfile.inseguro - main - WARN W2: la imagen base 'python:latest' no esta fijada por digest
+FAIL - policy/examples/Dockerfile.inseguro - main - DENY D1: el Dockerfile no define USER; el contenedor se ejecutaria como root
+FAIL - policy/examples/Dockerfile.inseguro - main - DENY D2: la imagen base 'python:latest' usa la etiqueta 'latest'
+FAIL - policy/examples/Dockerfile.inseguro - main - DENY D3: 'pip install -r' sin --require-hashes
+
+7 tests, 2 passed, 2 warnings, 3 failures, 0 exceptions

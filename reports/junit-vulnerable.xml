@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="20" time="2.959" timestamp="2026-11-29T23:03:16.122448+00:00" hostname="6f30a74d40c3"><testcase classname="tests.test_security" name="test_t1_owner_can_read_own_note" time="0.472" /><testcase classname="tests.test_security" name="test_t2_user_cannot_read_foreign_note" time="0.112"><failure message="assert 200 == 404&#10; +  where 200 = &lt;Response [200 OK]&gt;.status_code">client = &lt;starlette.testclient.TestClient object at 0x7f3a2a30e000&gt;
+login = &lt;function login.&lt;locals&gt;._login at 0x7f3a2a2f28e0&gt;
+first_note_id = &lt;function first_note_id.&lt;locals&gt;._first at 0x7f3a2a2f1da0&gt;
+
+    def test_t2_user_cannot_read_foreign_note(client, login, first_note_id):
+        """T2 - Denegacion de acceso a recurso ajeno (REQ-02, prueba NEGATIVA de DEF-01).
+        Entrada: alice autenticada -&gt; GET /notes/{id} de una nota de bob.
+        Esperado: 404 y el contenido de bob NO aparece en la respuesta.
+        """
+        alice, bob = login("alice"), login("bob")
+        bob_note = first_note_id(bob)
+    
+        r = client.get(f"/notes/{bob_note}", headers=alice)
+    
+&gt;       assert r.status_code == 404
+E       assert 200 == 404
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests/test_security.py:53: AssertionError</failure></testcase><testcase classname="tests.test_security" name="test_t2b_user_cannot_delete_foreign_note" time="0.181"><failure message="assert 204 == 404&#10; +  where 204 = &lt;Response [204 No Content]&gt;.status_code">client = &lt;starlette.testclient.TestClient object at 0x7f3a2a2eba10&gt;
+login = &lt;function login.&lt;locals&gt;._login at 0x7f3a2a2f2fc0&gt;
+first_note_id = &lt;function first_note_id.&lt;locals&gt;._first at 0x7f3a2a2f2b60&gt;
+
+    def test_t2b_user_cannot_delete_foreign_note(client, login, first_note_id):
+        """T2b - Un usuario no puede borrar notas ajenas (DEF-01, variante DELETE).
+        Entrada: alice -&gt; DELETE /notes/{id de bob}.
+        Esperado: 404 y la nota de bob sigue existiendo para bob (200).
+        """
+        alice, bob = login("alice"), login("bob")
+        bob_note = first_note_id(bob)
+    
+        r = client.delete(f"/notes/{bob_note}", headers=alice)
+    
+&gt;       assert r.status_code == 404
+E       assert 204 == 404
+E        +  where 204 = &lt;Response [204 No Content]&gt;.status_code
+
+tests/test_security.py:67: AssertionError</failure></testcase><testcase classname="tests.test_security" name="test_t3_request_without_token_is_rejected" time="0.059" /><testcase classname="tests.test_security" name="test_t3b_invalid_tokens_are_rejected[basura]" time="0.057" /><testcase classname="tests.test_security" name="test_t3b_invalid_tokens_are_rejected[firma_con_otra_clave]" time="0.058" /><testcase classname="tests.test_security" name="test_t3b_invalid_tokens_are_rejected[expirado]" time="0.061" /><testcase classname="tests.test_security" name="test_t3b_invalid_tokens_are_rejected[alg_none]" time="0.101" /><testcase classname="tests.test_security" name="test_t4_sql_injection_in_search_does_not_leak_data" time="0.084"><failure message="AssertionError: assert [{'id': 1, 'o...dencial-bob'}] == []&#10;  &#10;  Left contains 3 more items, first extra item: {'id': 1, 'owner_id': 1, 'title': 'Lista de compras', 'content': 'leche, pan, cafe'}&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;  - []&#10;  + [&#10;  +     {...&#10;  &#10;  ...Full output truncated, use '-vv' to show">client = &lt;starlette.testclient.TestClient object at 0x7f3a2a32f5c0&gt;
+login = &lt;function login.&lt;locals&gt;._login at 0x7f3a2a3209a0&gt;
+
+    def test_t4_sql_injection_in_search_does_not_leak_data(client, login):
+        """T4 - Validacion de entrada inesperada (REQ-03, prueba NEGATIVA de DEF-02).
+        Entrada: alice -&gt; GET /notes/search?q=x' OR 1=1 --
+        Esperado: 200, lista vacia (ningun titulo contiene ese texto) y nunca notas de otro usuario.
+        """
+        alice = login("alice")
+        alice_id = client.get("/auth/me", headers=alice).json()["id"]
+    
+        r = client.get("/notes/search", params={"q": "x' OR 1=1 --"}, headers=alice)
+    
+        assert r.status_code == 200
+&gt;       assert r.json() == []
+E       AssertionError: assert [{'id': 1, 'o...dencial-bob'}] == []
+E         
+E         Left contains 3 more items, first extra item: {'id': 1, 'owner_id': 1, 'title': 'Lista de compras', 'content': 'leche, pan, cafe'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     {...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_security.py:119: AssertionError</failure></testcase><testcase classname="tests.test_security" name="test_t4b_legitimate_search_still_works" time="0.071" /><testcase classname="tests.test_security" name="test_t4c_like_wildcards_are_treated_as_text" time="0.077"><failure message="AssertionError: assert [{'id': 1, 'o...otas segura'}] == []&#10;  &#10;  Left contains 2 more items, first extra item: {'id': 1, 'owner_id': 1, 'title': 'Lista de compras', 'content': 'leche, pan, cafe'}&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;  - []&#10;  + [&#10;  +     {...&#10;  &#10;  ...Full output truncated, use '-vv' to show">client = &lt;starlette.testclient.TestClient object at 0x7f3a2a34a930&gt;
+login = &lt;function login.&lt;locals&gt;._login at 0x7f3a2a323e20&gt;
+
+    def test_t4c_like_wildcards_are_treated_as_text(client, login):
+        """T4c - Los comodines % y _ se tratan como texto literal (REQ-03).
+        Entrada: alice -&gt; GET /notes/search?q=%
+        Esperado: 200 y lista vacia (ningun titulo contiene '%').
+        """
+        alice = login("alice")
+    
+        r = client.get("/notes/search", params={"q": "%"}, headers=alice)
+    
+        assert r.status_code == 200
+&gt;       assert r.json() == []
+E       AssertionError: assert [{'id': 1, 'o...otas segura'}] == []
+E         
+E         Left contains 2 more items, first extra item: {'id': 1, 'owner_id': 1, 'title': 'Lista de compras', 'content': 'leche, pan, cafe'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     {...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_security.py:147: AssertionError</failure></testcase><testcase classname="tests.test_security" name="test_t4d_unexpected_input_is_rejected[POST-/notes-body0]" time="0.098" /><testcase classname="tests.test_security" name="test_t4d_unexpected_input_is_rejected[POST-/notes-body1]" time="0.100" /><testcase classname="tests.test_security" name="test_t4d_unexpected_input_is_rejected[POST-/notes-body2]" time="0.144" /><testcase classname="tests.test_security" name="test_t4d_unexpected_input_is_rejected[GET-url3-None]" time="0.156" /><testcase classname="tests.test_security" name="test_t4d_unexpected_input_is_rejected[GET-/notes/abc-None]" time="0.093" /><testcase classname="tests.test_security" name="test_t4d_unexpected_input_is_rejected[GET-/notes/0-None]" time="0.086" /><testcase classname="tests.test_security" name="test_t5_regular_user_cannot_delete_users" time="0.116" /><testcase classname="tests.test_security" name="test_t5b_admin_can_delete_user_but_not_himself" time="0.145" /><testcase classname="tests.test_trace" name="test_trace_shows_authn_and_authz_for_foreign_note" time="0.084"><failure message="AssertionError: assert ['HTTP_IN', '...', 'HTTP_OUT'] == ['HTTP_IN', '...', 'HTTP_OUT']&#10;  &#10;  At index 2 diff: 'HTTP_OUT' != 'AUTHZ_DENY'&#10;  Right contains one more item: 'HTTP_OUT'&#10;  &#10;  Full diff: (-: missing in left side, +: extra in left side)&#10;    [&#10;        'HTTP_IN',...&#10;  &#10;  ...Full output truncated, use '-vv' to show">client = &lt;starlette.testclient.TestClient object at 0x7f3a2a348ef0&gt;
+login = &lt;function login.&lt;locals&gt;._login at 0x7f3a2a321ee0&gt;
+first_note_id = &lt;function first_note_id.&lt;locals&gt;._first at 0x7f3a2a3214e0&gt;
+caplog = &lt;_pytest.logging.LogCaptureFixture object at 0x7f3a2919ce30&gt;
+
+    def test_trace_shows_authn_and_authz_for_foreign_note(client, login, first_note_id, caplog):
+        """Entrada: alice -&gt; GET /notes/{id de bob} con X-Request-ID=trace-demo-1.
+        Esperado: el log muestra en orden HTTP_IN -&gt; AUTHN_OK -&gt; AUTHZ_DENY -&gt; HTTP_OUT status=404,
+        todas las lineas con el mismo request_id.
+        """
+        alice, bob = login("alice"), login("bob")
+        bob_note = first_note_id(bob)
+        caplog.set_level(logging.INFO, logger="app.trace")
+        caplog.clear()
+    
+        r = client.get(f"/notes/{bob_note}", headers={**alice, "X-Request-ID": "trace-demo-1"})
+    
+        steps = [rec.getMessage().split()[0] for rec in caplog.records
+                 if getattr(rec, "request_id", None) == "trace-demo-1"]
+        assert r.headers["X-Request-ID"] == "trace-demo-1"
+&gt;       assert steps == ["HTTP_IN", "AUTHN_OK", "AUTHZ_DENY", "HTTP_OUT"]
+E       AssertionError: assert ['HTTP_IN', '...', 'HTTP_OUT'] == ['HTTP_IN', '...', 'HTTP_OUT']
+E         
+E         At index 2 diff: 'HTTP_OUT' != 'AUTHZ_DENY'
+E         Right contains one more item: 'HTTP_OUT'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               'HTTP_IN',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_trace.py:23: AssertionError</failure></testcase></testsuite></testsuites>
