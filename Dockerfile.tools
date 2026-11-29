@@ -1,0 +1,16 @@
+# Imagen de HERRAMIENTAS para ejecutar pruebas, pip-audit y SBOM en local sin instalar
+# Python en Windows. No es la imagen de la aplicacion (esa es ./Dockerfile).
+FROM python:3.12-slim
+WORKDIR /src
+ENV PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_ROOT_USER_ACTION=ignore
+COPY requirements.txt requirements-dev.txt /tmp/
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -f /run/secrets/extra_ca ]; then \
+        cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/ca.pem; \
+        export PIP_CERT=/tmp/ca.pem; \
+    fi; \
+    pip install --require-hashes -r /tmp/requirements.txt \
+ && pip install -r /tmp/requirements-dev.txt \
+ && python -m venv /opt/runtime \
+ && /opt/runtime/bin/pip install --require-hashes -r /tmp/requirements.txt \
+ && rm -f /tmp/ca.pem

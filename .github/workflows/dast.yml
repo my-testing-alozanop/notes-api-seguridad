@@ -1,0 +1,53 @@
+# DAST automatizado con OWASP ZAP Baseline.
+# Objetivo UNICO: el contenedor de la propia aplicacion, levantado dentro del runner
+# en una red Docker aislada (no se escanea ningun sistema externo).
+#
+# Las alertas de ZAP son ADVERTENCIAS (opcion -I): se analizan en el informe pero no
+# bloquean, porque el modo baseline es pasivo y no autenticado (ver limitaciones).
+name: dast-zap
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    name: "DAST - ZAP Baseline (laboratorio)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir y levantar la API en una red aislada
+        run: |
+          docker build -t notes-api:dast .
+          docker network create zaplab
+          docker run -d --name notes-api-lab --network zaplab notes-api:dast
+          for i in $(seq 1 30); do
+            if docker exec notes-api-lab python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"; then
+              echo "API lista"; break
+            fi
+            sleep 2
+          done
+      - name: "ADVERTENCIA: ZAP baseline sobre la raiz"
+        run: |
+          mkdir -p reports && chmod 777 reports
+          docker run --rm --network zaplab -v "$PWD/reports:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://notes-api-lab:8000 -r zap-root.html -J zap-root.json -I
+      - name: "ADVERTENCIA: ZAP baseline sobre /docs (Swagger UI)"
+        run: |
+          docker run --rm --network zaplab -v "$PWD/reports:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://notes-api-lab:8000/docs -r zap-docs.html -J zap-docs.json -I
+      - name: "EVIDENCIA: logs de la API durante el escaneo (rutas alcanzadas)"
+        if: always()
+        run: docker logs notes-api-lab > reports/api-during-zap.log 2>&1 || true
+      - name: "EVIDENCIA: reportes ZAP"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-reports
+          path: reports/

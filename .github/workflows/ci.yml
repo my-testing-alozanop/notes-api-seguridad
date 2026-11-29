@@ -1,0 +1,170 @@
+# Pipeline de seguridad de Notes API.
+#
+# Convencion de nombres de los pasos:
+#   "BLOQUEO: ..."     -> si falla, el job falla y el commit NO puede avanzar.
+#   "ADVERTENCIA: ..." -> se informa y se guarda el reporte, pero no detiene el pipeline.
+#   "EVIDENCIA: ..."   -> genera reportes/artefactos para el informe.
+#
+# Criterios de bloqueo (ver docs/criterios-bloqueo.md):
+#   B1 Fallo de cualquier prueba de seguridad automatizada (pytest).
+#   B2 Hallazgo SAST de severidad ERROR (Semgrep, reglas del registro + reglas propias).
+#   B3 Dependencia con vulnerabilidad conocida (pip-audit, cualquier severidad con OSV/PyPA).
+#   B4 Incumplimiento de politica: Dockerfile (OPA/Conftest) o IaC (Checkov).
+#   B5 Imagen con vulnerabilidad CRITICAL/HIGH que ya tiene parche disponible (Trivy).
+#
+# Control de cadena de suministro: en un entorno real las acciones deben fijarse por
+# SHA completo (p. ej. actions/checkout@<sha> # v4). Ver GUIA_PASO_A_PASO.md.
+name: security-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  CONFTEST_IMAGE: openpolicyagent/conftest:v0.71.1
+  TRIVY_IMAGE: aquasec/trivy:0.76.2
+
+jobs:
+  # ---------------------------------------------------------------- B1
+  tests:
+    name: "B1 - Pruebas de seguridad (pytest)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Instalar dependencias (verificando hashes)
+        run: |
+          pip install --require-hashes -r requirements.txt
+          pip install -r requirements-dev.txt
+      - name: "BLOQUEO: pruebas de seguridad"
+        run: |
+          mkdir -p reports
+          pytest -v --junitxml=reports/junit.xml
+      - name: "EVIDENCIA: reporte de pruebas"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report
+          path: reports/
+
+  # ---------------------------------------------------------------- B2
+  sast:
+    name: "B2 - SAST (Semgrep)"
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep:1.186.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: "EVIDENCIA: pruebas de las reglas propias"
+        run: semgrep --test semgrep/rules
+      - name: "ADVERTENCIA: analisis completo (WARNING/INFO no bloquean)"
+        run: |
+          mkdir -p reports
+          semgrep scan --metrics=off \
+            --config p/python --config p/owasp-top-ten --config semgrep/rules \
+            --json --output reports/semgrep.json app/
+          semgrep scan --metrics=off \
+            --config p/python --config p/owasp-top-ten --config semgrep/rules app/
+      - name: "BLOQUEO: hallazgos de severidad ERROR"
+        run: |
+          semgrep scan --metrics=off \
+            --config p/python --config p/owasp-top-ten --config semgrep/rules \
+            --severity ERROR --error app/
+      - name: "EVIDENCIA: reporte Semgrep"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-report
+          path: reports/
+
+  # ---------------------------------------------------------------- B3
+  sca:
+    name: "B3 - SCA (pip-audit) y SBOM"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Instalar herramientas
+        run: pip install -r requirements-dev.txt
+      - name: "EVIDENCIA: pip-audit en JSON"
+        run: |
+          mkdir -p reports
+          pip-audit -r requirements.txt --require-hashes -f json -o reports/pip-audit.json || true
+      - name: "BLOQUEO: dependencias con vulnerabilidades conocidas"
+        run: pip-audit -r requirements.txt --require-hashes --desc on
+      - name: "EVIDENCIA: SBOM CycloneDX (entorno de ejecucion aislado)"
+        if: always()
+        run: |
+          python -m venv /tmp/runtime
+          /tmp/runtime/bin/pip install --require-hashes -r requirements.txt
+          cyclonedx-py environment /tmp/runtime/bin/python \
+            --of JSON --sv 1.6 --validate -o reports/sbom.cdx.json
+      - name: "EVIDENCIA: reportes SCA/SBOM"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sca-sbom
+          path: reports/
+
+  # ---------------------------------------------------------------- B4
+  policy:
+    name: "B4 - Politicas (OPA/Conftest + Checkov)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: "BLOQUEO: pruebas unitarias de la politica Rego"
+        run: docker run --rm -v "$PWD:/project" -w /project $CONFTEST_IMAGE verify --policy policy
+      - name: "BLOQUEO: Dockerfile cumple la politica OPA"
+        run: docker run --rm -v "$PWD:/project" -w /project $CONFTEST_IMAGE test Dockerfile --policy policy
+      - name: "EVIDENCIA: la politica deniega el Dockerfile inseguro de ejemplo"
+        run: |
+          if docker run --rm -v "$PWD:/project" -w /project $CONFTEST_IMAGE \
+               test policy/examples/Dockerfile.inseguro --parser dockerfile --policy policy; then
+            echo "ERROR: la politica NO denego el ejemplo inseguro"; exit 1
+          else
+            echo "OK: el ejemplo inseguro fue denegado (exit code != 0), como se esperaba"
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Instalar Checkov
+        run: pip install checkov==3.4.6
+      - name: "ADVERTENCIA: Checkov sobre la configuracion insegura de laboratorio"
+        run: checkov -d infra/lab-inseguro --framework terraform --compact --soft-fail
+      - name: "BLOQUEO: Checkov sobre la configuracion corregida"
+        run: checkov -d infra/corregido --framework terraform --compact
+
+  # ---------------------------------------------------------------- B5
+  container:
+    name: "B5 - Imagen de contenedor (Trivy)"
+    runs-on: ubuntu-latest
+    needs: [tests]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir imagen
+        run: docker build -t notes-api:${{ github.sha }} .
+      - name: "ADVERTENCIA: inventario completo de vulnerabilidades"
+        run: |
+          mkdir -p reports
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock $TRIVY_IMAGE \
+            image --scanners vuln --format table notes-api:${{ github.sha }} | tee reports/trivy-full.txt
+      - name: "BLOQUEO: CRITICAL/HIGH con parche disponible"
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock $TRIVY_IMAGE \
+            image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
+            notes-api:${{ github.sha }}
+      - name: "EVIDENCIA: reporte Trivy"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report
+          path: reports/

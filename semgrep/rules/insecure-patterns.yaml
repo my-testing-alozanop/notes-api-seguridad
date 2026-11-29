@@ -1,0 +1,50 @@
+rules:
+  # Regla propia 1: SQL construido con cadenas (f-string, +, format, %) dentro de execute()
+  - id: python-sqli-string-built-query
+    languages: [python]
+    severity: ERROR
+    message: >-
+      La sentencia SQL se construye concatenando o interpolando texto ($DB.execute).
+      Si alguna parte proviene del cliente es una inyeccion SQL (CWE-89).
+      Use parametros enlazados: execute("... WHERE x = ?", (valor,)).
+    metadata:
+      cwe: "CWE-89: Improper Neutralization of Special Elements used in an SQL Command"
+      owasp: "A03:2021 - Injection"
+      proyecto: notes-api (DEF-02)
+    pattern-either:
+      # 1) El primer argumento (la sentencia SQL) contiene interpolacion o concatenacion
+      - patterns:
+          - pattern: $DB.$EXEC($QUERY, ...)
+          - metavariable-regex:
+              metavariable: $EXEC
+              regex: ^(execute|executemany|executescript)$
+          - metavariable-pattern:
+              metavariable: $QUERY
+              patterns:
+                - pattern-either:
+                    - pattern: <... f"..." ...>
+                    - pattern: <... "..." + $X ...>
+                    - pattern: <... $X + "..." ...>
+                    - pattern: <... "...".format(...) ...>
+                    - pattern: <... "..." % $X ...>
+                # literales concatenados entre si no son peligrosos
+                - pattern-not: '"..." + "..."'
+                - pattern-not: '"..." % ()'
+      # 2) La sentencia se arma antes en una variable y luego se ejecuta
+      - patterns:
+          - pattern-inside: |
+              $SQL = f"..."
+              ...
+          - pattern: $DB.execute($SQL, ...)
+
+  # Regla propia 2: decodificar JWT sin verificar la firma
+  - id: pyjwt-decode-without-signature-verification
+    languages: [python]
+    severity: ERROR
+    message: >-
+      jwt.decode() se invoca con verify_signature=False: cualquier token
+      falsificado seria aceptado (CWE-347).
+    metadata:
+      cwe: "CWE-347: Improper Verification of Cryptographic Signature"
+      proyecto: notes-api (REQ-01)
+    pattern: 'jwt.decode(..., options={..., "verify_signature": False, ...}, ...)'

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+data/
+*.db
+reports/zap.yaml
+# Nunca subir certificados ni secretos locales
+*.pem
+.env
