@@ -1,10 +1,10 @@
-# =====================================================================
-# !!! VARIANTE VULNERABLE - SOLO LABORATORIO - NO DESPLEGAR !!!
-# Defectos intencionales:
-#   DEF-01 (BOLA/IDOR, OWASP API1:2023): GET/DELETE /notes/{id} no verifican el dueno.
-#   DEF-02 (Inyeccion SQL, CWE-89): /notes/search concatena la entrada en el SQL.
-# La version corregida esta en app/routers/notes.py
-# =====================================================================
+"""Recursos /notes - VERSION CORREGIDA.
+
+Correcciones respecto de vulnerable/notes_vulnerable.py:
+  * DEF-01 (BOLA/IDOR): GET/DELETE /notes/{id} verifican que la nota pertenezca al solicitante.
+  * DEF-02 (SQLi): /notes/search usa consulta parametrizada y escapa comodines LIKE.
+"""
+import logging
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
@@ -13,7 +13,21 @@ from app.db import get_db
 from app.schemas import NoteIn, NoteOut
 from app.security import get_current_user
 
-router = APIRouter(tags=["notes (VULNERABLE)"])
+router = APIRouter(tags=["notes"])
+log = logging.getLogger("app.trace")
+
+
+def _get_owned_note(db: sqlite3.Connection, note_id: int, user: dict) -> dict:
+    """Punto unico de verificacion de propiedad (control BOLA)."""
+    row = db.execute(
+        "SELECT id, owner_id, title, content FROM notes WHERE id = ?", (note_id,)
+    ).fetchone()
+    if row is None or row["owner_id"] != user["id"]:
+        # 404 (no 403) para no revelar que el recurso ajeno existe
+        log.info("AUTHZ_DENY resource=note id=%s requester=%s", note_id, user["id"])
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nota no encontrada")
+    log.info("AUTHZ_OK resource=note id=%s owner=%s requester=%s", note_id, row["owner_id"], user["id"])
+    return dict(row)
 
 
 @router.get("/notes", response_model=list[NoteOut])
@@ -41,10 +55,12 @@ def search_notes(
     user: dict = Depends(get_current_user),
     db: sqlite3.Connection = Depends(get_db),
 ):
-    # DEF-02: la entrada del cliente se interpola directamente en la sentencia SQL
+    # DEF-02 corregido: parametros enlazados + escape de comodines de LIKE
+    escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     rows = db.execute(
-        f"SELECT id, owner_id, title, content FROM notes "
-        f"WHERE owner_id = {user['id']} AND title LIKE '%{q}%' ORDER BY id"
+        "SELECT id, owner_id, title, content FROM notes "
+        "WHERE owner_id = ? AND title LIKE ? ESCAPE '\\' ORDER BY id",
+        (user["id"], f"%{escaped}%"),
     ).fetchall()
     return [dict(r) for r in rows]
 
@@ -55,11 +71,7 @@ def get_note(
     user: dict = Depends(get_current_user),
     db: sqlite3.Connection = Depends(get_db),
 ):
-    # DEF-01: se busca solo por id; no se compara owner_id con el usuario autenticado
-    row = db.execute("SELECT id, owner_id, title, content FROM notes WHERE id = ?", (note_id,)).fetchone()
-    if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nota no encontrada")
-    return dict(row)
+    return _get_owned_note(db, note_id, user)  # DEF-01 corregido
 
 
 @router.delete("/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -68,9 +80,7 @@ def delete_note(
     user: dict = Depends(get_current_user),
     db: sqlite3.Connection = Depends(get_db),
 ):
-    # DEF-01: cualquier usuario autenticado puede borrar cualquier nota
-    cur = db.execute("DELETE FROM notes WHERE id = ?", (note_id,))
+    _get_owned_note(db, note_id, user)  # DEF-01 corregido
+    db.execute("DELETE FROM notes WHERE id = ?", (note_id,))
     db.commit()
-    if cur.rowcount == 0:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nota no encontrada")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
