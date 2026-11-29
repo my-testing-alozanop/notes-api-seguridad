@@ -1,0 +1,12 @@
+# Mantiene actualizadas las acciones fijadas por SHA (control derivado del incidente
+# tj-actions/changed-files, CVE-2025-30066): cada actualizacion llega como PR revisable.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"

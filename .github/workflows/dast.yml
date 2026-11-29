@@ -19,7 +19,7 @@ jobs:
     name: "DAST - ZAP Baseline (laboratorio)"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Construir y levantar la API en una red aislada
         run: |
           docker build -t notes-api:dast .
@@ -47,7 +47,7 @@ jobs:
         run: docker logs notes-api-lab > reports/api-during-zap.log 2>&1 || true
       - name: "EVIDENCIA: reportes ZAP"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: zap-reports
           path: reports/

@@ -36,8 +36,8 @@ jobs:
     name: "B1 - Pruebas de seguridad (pytest)"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Instalar dependencias (verificando hashes)
@@ -50,7 +50,7 @@ jobs:
           pytest -v --junitxml=reports/junit.xml
       - name: "EVIDENCIA: reporte de pruebas"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pytest-report
           path: reports/
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     container: semgrep/semgrep:1.186.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: "EVIDENCIA: pruebas de las reglas propias"
         run: semgrep --test semgrep/rules
       - name: "ADVERTENCIA: analisis completo (WARNING/INFO no bloquean)"
@@ -79,7 +79,7 @@ jobs:
             --severity ERROR --error app/
       - name: "EVIDENCIA: reporte Semgrep"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: semgrep-report
           path: reports/
@@ -89,8 +89,8 @@ jobs:
     name: "B3 - SCA (pip-audit) y SBOM"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Instalar herramientas
@@ -110,7 +110,7 @@ jobs:
             --of JSON --sv 1.6 --validate -o reports/sbom.cdx.json
       - name: "EVIDENCIA: reportes SCA/SBOM"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sca-sbom
           path: reports/
@@ -120,7 +120,7 @@ jobs:
     name: "B4 - Politicas (OPA/Conftest + Checkov)"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: "BLOQUEO: pruebas unitarias de la politica Rego"
         run: docker run --rm -v "$PWD:/project" -w /project $CONFTEST_IMAGE verify --policy policy
       - name: "BLOQUEO: Dockerfile cumple la politica OPA"
@@ -133,7 +133,7 @@ jobs:
           else
             echo "OK: el ejemplo inseguro fue denegado (exit code != 0), como se esperaba"
           fi
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Instalar Checkov
@@ -149,7 +149,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [tests]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Construir imagen
         run: docker build -t notes-api:${{ github.sha }} .
       - name: "ADVERTENCIA: inventario completo de vulnerabilidades"
@@ -164,7 +164,7 @@ jobs:
             notes-api:${{ github.sha }}
       - name: "EVIDENCIA: reporte Trivy"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: trivy-report
           path: reports/
