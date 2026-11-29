@@ -36,7 +36,7 @@ jobs:
     name: "B1 - Pruebas de seguridad (pytest)"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     container: semgrep/semgrep:1.186.0
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: "EVIDENCIA: pruebas de las reglas propias"
         run: semgrep --test semgrep/rules
       - name: "ADVERTENCIA: analisis completo (WARNING/INFO no bloquean)"
@@ -89,7 +89,7 @@ jobs:
     name: "B3 - SCA (pip-audit) y SBOM"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
@@ -120,7 +120,7 @@ jobs:
     name: "B4 - Politicas (OPA/Conftest + Checkov)"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: "BLOQUEO: pruebas unitarias de la politica Rego"
         run: docker run --rm -v "$PWD:/project" -w /project $CONFTEST_IMAGE verify --policy policy
       - name: "BLOQUEO: Dockerfile cumple la politica OPA"
@@ -149,7 +149,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [tests]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Construir imagen
         run: docker build -t notes-api:${{ github.sha }} .
       - name: "ADVERTENCIA: inventario completo de vulnerabilidades"
